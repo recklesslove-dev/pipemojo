@@ -96,14 +96,20 @@
                      "seasonal-spider.mp4": 0.6, "seasonal-ghost.mp4": 0.6,
                      "rare-ganja.mp4": 0.01 }; // ganja ends dark: lights snap back on
 
-  // Halloween: Oct 1-31 these join the idle bits and the double-tap spells
-  // Halloween: Oct 1-31, about 1 in 3 idle bits and double-tap spells are Halloween
-  const HALLOWEEN = ["seasonal-pumpkin.mp4", "seasonal-bats.mp4", "seasonal-spider.mp4",
-                     "seasonal-pumpkinhead.mp4", "seasonal-ghost.mp4"];
-  const HALLOWEEN_CHANCE = 1 / 3;
-  const FORCE_HALLOWEEN = false; // set true to preview outside October
-  const HALLOWEEN_ON = FORCE_HALLOWEEN || new Date().getMonth() === 9;
-  function halloweenTime() { return HALLOWEEN_ON && Math.random() < HALLOWEEN_CHANCE; }
+  // Seasons: during its month, about 1 in 3 idle bits and double-tap spells
+  // come from that season's clips. month: 0 = Jan ... 9 = Oct, 11 = Dec.
+  const SEASONS = [
+    { name: "halloween", month: 9, clips: ["seasonal-pumpkin.mp4", "seasonal-bats.mp4",
+      "seasonal-spider.mp4", "seasonal-pumpkinhead.mp4", "seasonal-ghost.mp4"] },
+    { name: "christmas", month: 11, clips: ["xmas-present.mp4", "xmas-santahat.mp4",
+      "xmas-snow.mp4", "xmas-lights.mp4", "xmas-candycane.mp4"] }
+  ];
+  const SEASON_CHANCE = 1 / 3;
+  const FORCE_SEASON = ""; // e.g. "christmas" to preview outside its month
+  const SEASON = SEASONS.find(s => s.name === FORCE_SEASON) ||
+                 SEASONS.find(s => s.month === new Date().getMonth()) || null;
+  function seasonTime() { return SEASON && Math.random() < SEASON_CHANCE; }
+  function seasonClip() { return SEASON.clips[pick("season", SEASON.clips)]; }
   const MAGIC_IDLE_CHANCE = 0.25;
   const GANJA_CHANCE = 1 / 15;   // of idle bits
   // Belly zone in video pixels (video is 400x736)
@@ -187,6 +193,11 @@
     "seasonal-spider.mp4": [["crawl", 0.1, 0.5], ["swoosh", 1.75, 0.45, 1.2]],
     "seasonal-pumpkinhead.mp4": [["wand", 0.25, 0.5], ["fire", 0.6, 0.25, 0.8], ["wand", 3.4, 0.35, 0.85]],
     "seasonal-ghost.mp4":  [["ghost", 1.1, 0.6, 1.1]],
+    "xmas-present.mp4":    [["xtwinkle", 0.85, 0.5], ["shake", 3.6, 0.6], ["swoosh", 5.95, 0.4], ["chime", 6.05, 0.3]],
+    "xmas-santahat.mp4":   [["bells", 0.3, 0.45], ["xtwinkle", 3.7, 0.4]],
+    "xmas-snow.mp4":       [["bells", 0.1, 0.3, 0.9], ["twinkle", 2.4, 0.3]],
+    "xmas-lights.mp4":     [["xtwinkle", 0.35, 0.5], ["twinkle", 4.6, 0.25, 0.8]],
+    "xmas-candycane.mp4":  [["xtwinkle", 0.45, 0.5], ["rustle", 2.2, 0.3], ["xtwinkle", 6.5, 0.4, 0.85]],
     "rare-ganja.mp4":      [["buzz", 0.0, 0.3, 1.3, 0.45], ["zap", 0.2, 0.3], ["pop", 0.3, 0.55],
                             ["pop", 5.15, 0.5, 0.85], ["buzz", 5.45, 0.3, 1.3, 0.55], ["zap", 5.7, 0.25]]
   };
@@ -275,7 +286,7 @@
   const r = document.getElementById("r");
   let playing = null;            // null | "react" | "bit"
   let started = false;
-  const last = { react: -1, bit: -1, magic: -1, hw: -1 };
+  const last = { react: -1, bit: -1, magic: -1, season: -1 };
   const BIT_MIN = 30, BIT_MAX = 60; // seconds between idle bits
   let bitTimer = null;
 
@@ -303,7 +314,7 @@
     bitTimer = setTimeout(() => {
       if (!playing && document.visibilityState === "visible") {
         if (Math.random() < GANJA_CHANCE) playClip(CLIPS.ganja, "bit");
-        else if (halloweenTime()) playClip(HALLOWEEN[pick("hw", HALLOWEEN)], "bit");
+        else if (seasonTime()) playClip(seasonClip(), "bit");
         else if (Math.random() < MAGIC_IDLE_CHANCE) playClip(CLIPS.magic[pick("magic", CLIPS.magic)], "bit");
         else playClip(CLIPS.bits[pick("bit", CLIPS.bits)], "bit");
       }
@@ -329,7 +340,7 @@
   }
 
   function magic() {
-    if (halloweenTime()) playClip(HALLOWEEN[pick("hw", HALLOWEEN)], "react");
+    if (seasonTime()) playClip(seasonClip(), "react");
     else playClip(CLIPS.magic[pick("magic", CLIPS.magic)], "react");
   }
 
